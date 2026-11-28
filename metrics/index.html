@@ -191,6 +191,9 @@ function ciz(){var a=V.kelime||{},t=V.trafik||{},s=V.seo||{},g=V.geo||{},tk=V.te
  H+='</div><h2>GEO (yapay zekâ görünürlüğü)</h2>'+hataNotu('geo')+'<div class="izgara g4">';
  H+='<div class="kart" data-s="ai-bulunan"><div class="etiket">Perplexity\'de ilk 10\'da olduğumuz sorgu</div><div class="sayi">'+(g.bulunan!=null?g.bulunan+' / '+g.toplam:'—')+'</div></div>';
  H+='<div class="kart"><div class="etiket">Yapay zekâ okumasında kapsam dışı ifade</div><div class="sayi">'+(g.kapsam_disi!=null?g.kapsam_disi:'—')+'</div><div class="etiket">ölçüm '+e(g.ai_okuma_tarih)+'</div></div>';
+ var am=g.ai_motor||{};
+ if(am.hata){H+='<div class="kart"><div class="etiket">Google AI Mode ve ChatGPT</div><div class="sayi">—</div><div class="etiket">veri yok: '+e(am.hata)+'</div></div>';}
+ else{Object.keys(am.motorlar||{}).forEach(function(k){var m=am.motorlar[k];H+='<div class="kart"><div class="etiket">'+e(k)+' yanıtında anıldığımız sorgu</div><div class="sayi">'+m.anildi+' / '+(m.toplam-m.okunamadi)+'</div><div class="etiket">ölçüm '+e(am.tarih)+(m.okunamadi?' · '+m.okunamadi+' sorgu okunamadı':'')+'</div></div>';});}
  H+='</div></section>';
  // TEKNIK
  H+='<section class="sekme" id="teknik"><h2>Teknik sağlık</h2>'+hataNotu('teknik')+'<div class="izgara g3">';
