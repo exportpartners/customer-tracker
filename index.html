@@ -32,7 +32,7 @@
   .firm{border:none;background:none;outline:none;font-weight:700;font-size:14px;flex:1;min-width:140px;padding:3px}
   .firm:focus{border-bottom:2px solid var(--gold)}
   .firmcell{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%}
-  .ek-satir{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px}.etiket-rozet{background:#232F3E;color:#fff;font-size:10.5px;font-weight:600;border-radius:999px;padding:2px 8px}.son-temas{font-size:10.5px;color:#6b7280}
+  .ek-satir{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px}.etiket-rozet{background:#232F3E;color:#fff;font-size:10.5px;font-weight:600;border-radius:999px;padding:2px 8px}.son-temas{font-size:10.5px;color:#6b7280}.takip-gitti{font-size:9.5px;color:#1faa59;white-space:nowrap}
   .firmrow{display:flex;align-items:center;gap:6px;width:100%}
   .insta-rozet{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;padding:2px 9px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.3px;color:#fff;background:linear-gradient(135deg,#6E1630,#A8395A);white-space:nowrap}
   .insta-rozet svg{width:11px;height:11px}
@@ -84,8 +84,9 @@
   .sec-notconverted{background:#6b6f76;box-shadow:0 2px 6px rgba(107,111,118,.4)}
 
   .chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-width:150px;max-width:240px}
-  .chip{display:inline-flex;align-items:center;gap:4px;color:#fff;border-radius:12px;padding:4px 7px 4px 9px;font-size:11px;font-weight:700;white-space:nowrap}
-  .chip span{cursor:pointer;opacity:.85;font-size:12px;line-height:1}
+  .chip{display:inline-flex;align-items:center;gap:4px;color:#fff;border-radius:12px;padding:4px 7px 4px 9px;font-size:11px;font-weight:700;white-space:nowrap;max-width:100%;box-sizing:border-box}
+  .chip.uzun{white-space:normal;font-size:10px;line-height:1.25;padding:3px 6px 3px 8px;border-radius:9px}
+  .chip span{cursor:pointer;opacity:.85;font-size:12px;line-height:1;flex:0 0 auto}
   .chip.task{background:#1c5fa8}
   .chip.task-sample{background:#2e9e5b}
   .chip.task-pl{background:#E8821E}
@@ -801,14 +802,15 @@ function takipKutu(c){
   else if(c.takipSonuc){
     /* 23 Ekim 2026, Mustafa: "follow up emaili gonderdiklerimize panelden 'follow up email gonderildi **.**' gibi tarih de belirtip kalsin" */
     const gt=(c.takipSonuc.match(/^gitti\s+(\d{1,2}\.\d{1,2})/)||[])[1];
-    roz=gt?'<span title="'+esc(c.takipSonuc)+'" style="font-size:10px;color:#1faa59;margin-right:6px;white-space:nowrap">✓ Follow-up e-postası gönderildi <b>'+esc(gt)+'</b></span>'
-          :'<span title="'+esc(c.takipSonuc)+'" style="font-size:10px;font-weight:700;color:#c0392b;margin-right:6px">! '+esc(c.takipSonuc)+'</span>';
+    /* 29 Kasim 2026, Mustafa: gonderildi yazisi firma satirinda cok yer kapliyordu; alt satira (ek-satir) indi, kisa Ingilizce. Hata yazisi burada kalir. */
+    roz=gt?'':'<span title="'+esc(c.takipSonuc)+'" style="font-size:10px;font-weight:700;color:#c0392b;margin-right:6px">! '+esc(c.takipSonuc)+'</span>';
   }
   /* 13 Ekim 2026, Mustafa: "gondereli minimum 2 gun olsun". Son temas 2 gunden yeniyse kutu soluk; asil kontrol takip-mail.py'de. */
   const yakin=c.sonTemas&&((Date.now()-new Date(c.sonTemas+'T00:00:00').getTime())/86400000)<2;
   if(yakin) return '<input type="checkbox" disabled title="Son mail 2 günden yeni (son temas '+esc(c.sonTemas)+')" style="width:15px;height:15px;margin:0 4px 0 0;opacity:.35;flex:0 0 auto">'+roz;
   return '<input type="checkbox" class="takipsec" title="Follow-up için seç" style="width:15px;height:15px;margin:0 4px 0 0;accent-color:#FF7D07;flex:0 0 auto" '+(TAKIP_SEC.has(c.id)?'checked ':'')+'onchange="takipSecim(\''+esc(c.id)+'\',this.checked)">'+roz;
 }
+function takipRozet(c){ if(!takipYetki()||!c.takipSonuc) return ''; const gt=(c.takipSonuc.match(/^gitti\s+(\d{1,2}\.\d{1,2})/)||[])[1]; return gt?'<span class="takip-gitti" title="'+esc(c.takipSonuc)+'">✓ Follow-up e-mail sent '+esc(gt)+'</span>':''; }
 function takipSecim(id,acik){ if(acik) TAKIP_SEC.add(id); else TAKIP_SEC.delete(id); takipDugme(); }
 function takipDugme(){const b=document.getElementById('takipBtn'); if(!b) return; b.style.display=(takipYetki()&&TAKIP_SEC.size)?'':'none'; b.disabled=false; b.style.opacity='1'; /* 13 Ekim: secim yokken hic gorunmez */ b.textContent='Follow-up e-postası gönder ('+TAKIP_SEC.size+')'; b.title=TAKIP_SEC.size?'Seçilen firmalara ayrı ayrı follow-up gider':'Önce firma adının solundaki kutulardan seçin';}
 function takipGonder(){
@@ -830,10 +832,10 @@ function rowHtml(c,i,pos){
   const webIc=hasW?`<a class="ic web" href="${esc(toUrl(c.website))}" target="_blank" rel="noopener">${GLOBE}</a>`:`<span class="ic web off">${GLOBE}</span>`;
   const cwPet=(c.etiket||[]).includes('Chewport');
   const taskCls=t=>/^sample$/i.test(t)?'task task-sample':/^private label$/i.test(t)?'task task-pl':(cwPet&&/beef|lamb|goat|duck|chicken|pizzle|trachea|tendon|collagen|bully|\bear\b|horn|testicle|lung|feet/i.test(t))?'task task-urun':'task';
-  const taskChips=(c.tasks||[]).map((t,j)=>`<span class="chip ${taskCls(t)}">${esc(t)}<span onclick="rm(${i},'tasks',${j})">✕</span></span>`).join('');
+  const taskChips=(c.tasks||[]).map((t,j)=>`<span class="chip ${taskCls(t)}${String(t).length>22?' uzun':''}" title="${esc(t)}">${esc(t)}<span onclick="rm(${i},'tasks',${j})" title="Kaldır">✕</span></span>`).join('');
   /* 18 Eylul 2026, Mustafa: odeme alindiysa Action sutununda yalnizca 'Payment Received' gorunsun; onceki adim cipleri (Intro/Technical Call Done, Proposal Sent) gizlenir, veri silinmez */
   const odemeVar=(c.notes||[]).includes('Payment Received');
-  const noteChips=(c.notes||[]).map((t,j)=>{if(odemeVar&&['Intro Call Done','Technical Call Done','Proposal Sent'].includes(t))return '';const cl=noteClass(t);const pre=cl==='note-red'?'⚠ ':'';return `<span class="chip ${cl}">${pre}${esc(t)}<span onclick="rm(${i},'notes',${j})">✕</span></span>`;}).join('');
+  const noteChips=(c.notes||[]).map((t,j)=>{if(odemeVar&&['Intro Call Done','Technical Call Done','Proposal Sent'].includes(t))return '';const cl=noteClass(t);const pre=cl==='note-red'?'⚠ ':'';return `<span class="chip ${cl}${String(t).length>22?' uzun':''}" title="${esc(t)}">${pre}${esc(t)}<span onclick="rm(${i},'notes',${j})" title="Kaldır">✕</span></span>`;}).join('');
   const techDone=(c.notes||[]).includes('Technical Call Done');
   const newActive=isNewActive(c);
   const light=c.status==='In Progress'?'<span class="light green"></span>':c.status==='Hold'?'<span class="light red"></span>':'';
@@ -874,7 +876,7 @@ function rowHtml(c,i,pos){
   }
   const alt=pos%2?'alt':'';
   return `<tr class="${alt}">
-    <td><div class="firmcell"><div class="firmrow">${takipKutu(c)}<input class="firm" data-i="${i}" value="${esc(c.firm)}" placeholder="Company" onchange="upd(${i},'firm',this.value)">${/^meta/i.test(c.kaynak||'')?'<span class="insta-rozet" title="Instagram / Meta reklamından gelen talep"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/></svg>INSTA</span>':''}<button class="tasi" onclick="satirTasi(${i},-1)" title="Bir üste taşı">▲</button><button class="tasi" onclick="satirTasi(${i},1)" title="Bir alta taşı">▼</button><button class="del" onclick="del(${i})" title="Delete row">✕</button></div><input class="product" value="${esc(c.product)}" placeholder="Product name" onchange="upd(${i},'product',this.value)">${(c.etiket&&c.etiket.length)||c.sonTemas?`<div class="ek-satir">${(c.etiket||[]).map(e=>`<span class="etiket-rozet">${esc(e)}</span>`).join('')}${c.sonTemas?`<span class="son-temas">Son temas: ${c.sonTemas.split('-').reverse().join('.')}</span>`:''}</div>`:''}${sub}</div></td>
+    <td><div class="firmcell"><div class="firmrow">${takipKutu(c)}<input class="firm" data-i="${i}" value="${esc(c.firm)}" placeholder="Company" onchange="upd(${i},'firm',this.value)">${/^meta/i.test(c.kaynak||'')?'<span class="insta-rozet" title="Instagram / Meta reklamından gelen talep"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/></svg>INSTA</span>':''}<button class="tasi" onclick="satirTasi(${i},-1)" title="Bir üste taşı">▲</button><button class="tasi" onclick="satirTasi(${i},1)" title="Bir alta taşı">▼</button><button class="del" onclick="del(${i})" title="Delete row">✕</button></div><input class="product" value="${esc(c.product)}" placeholder="Product name" onchange="upd(${i},'product',this.value)">${(c.etiket&&c.etiket.length)||c.sonTemas||takipRozet(c)?`<div class="ek-satir">${(c.etiket||[]).map(e=>`<span class="etiket-rozet">${esc(e)}</span>`).join('')}${c.sonTemas?`<span class="son-temas">Son temas: ${c.sonTemas.split('-').reverse().join('.')}</span>`:''}${takipRozet(c)}</div>`:''}${sub}</div></td>
     <td><div class="chips">${taskChips}<select class="add-sel add-task" onchange="addItem(${i},'tasks',this.value);this.selectedIndex=0">${addOpts(TASKS,c.tasks||[],'+ Task')}</select></div></td>
     <td><select class="pill ${SC[c.status]||'s-hold'}" onchange="upd(${i},'status',this.value);render()">${statusOpts(c.status)}</select></td>
     <td><input class="contact" value="${esc(c.contact)}" placeholder="—" onchange="upd(${i},'contact',this.value)"><input class="title" value="${esc(c.title)}" placeholder="Title" onchange="upd(${i},'title',this.value)"></td>
