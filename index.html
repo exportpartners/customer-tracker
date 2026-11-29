@@ -28,6 +28,8 @@
   table{border-collapse:collapse;width:100%;min-width:1180px}
   thead th{background:var(--navy);color:#fff;font-size:12px;font-weight:700;text-align:left;padding:10px 9px;white-space:nowrap}
   tbody td{border-top:1px solid var(--line);padding:8px 8px;vertical-align:middle;background:#fff}
+  /* 29 Kasim 2026, Mustafa: ust serit, filtre satiri ve tablo basligi kaydirirken sabit kalsin (masaustu). */
+  @media (min-width:701px){header{position:sticky;top:0;z-index:60}.bar{position:sticky;top:63px;z-index:55;background:var(--bg);margin:-12px -12px 0;padding:12px}.scroll{max-height:calc(100vh - 150px);overflow:auto}thead th{position:sticky;top:0;z-index:20}}
   tbody tr.alt td{background:#f5f7fa}
   .firm{border:none;background:none;outline:none;font-weight:700;font-size:14px;flex:1;min-width:140px;padding:3px}
   .firm:focus{border-bottom:2px solid var(--gold)}
@@ -293,7 +295,7 @@
   </div>
   <div class="scroll">
     <table>
-      <thead><tr><th>Company</th><th>Task</th><th>Status</th><th>Contact Person</th><th>Phone / Email</th><th>Action</th><th>Invoice / 1st Meeting</th><th>Submit</th><th>Memo</th></tr></thead>
+      <thead><tr><th>Company</th><th>Task</th><th>Status</th><th>Contact Person</th><th>Phone / Email</th><th>Action</th><th>Start Date</th><th>Submit</th><th>Memo</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <!-- 21 Ekim 2026, Mustafa: "donusum alanini kaldir." Donusum kutusu kalkti, yerinde Kaan payi tablosu. --><div id="altkutular"><div id="kaanpay" style="display:none"></div></div>
