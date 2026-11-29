@@ -540,7 +540,7 @@ function initData(){
       payYukle();
       dbRef.on('value',snap=>{
         const val=snap.val();
-        if(val){data=toArr(val).map(normalize);const d1=ensureIds(data),d2=otoHold(data);if(d1||d2)save();}
+        if(val){data=toArr(val).map(normalize);const d1=ensureIds(data),d2=otoHold(data),d3=renewalDuzelt(data);if(d1||d2||d3)save();}
         else{data=localData();try{dbRef.set(data);}catch(e){}}
         setSync('cloud');render();derinLink();
       },err=>{console.error(err);dbRef=null;filesRef=null;data=localData();setSync('local');render();});
@@ -890,7 +890,7 @@ function rowHtml(c,i,pos){
   return `<tr class="${alt}">
     <td><div class="firmcell"><div class="firmrow">${takipKutu(c)}<input class="firm" data-i="${i}" value="${esc(c.firm)}" placeholder="Company" onchange="upd(${i},'firm',this.value)">${/^meta/i.test(c.kaynak||'')?'<span class="insta-rozet" title="Instagram / Meta reklamından gelen talep"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/></svg>INSTA</span>':''}<button class="tasi" onclick="satirTasi(${i},-1)" title="Bir üste taşı">▲</button><button class="tasi" onclick="satirTasi(${i},1)" title="Bir alta taşı">▼</button><button class="del" onclick="del(${i})" title="Delete row">✕</button></div><input class="product" value="${esc(c.product)}" placeholder="Product name" onchange="upd(${i},'product',this.value)">${(c.etiket&&c.etiket.length)||c.sonTemas||takipRozet(c)||hatirlatmaRozet(c)?`<div class="ek-satir">${(c.etiket||[]).map(e=>`<span class="etiket-rozet">${esc(e)}</span>`).join('')}${c.sonTemas?`<span class="son-temas">Son temas: ${c.sonTemas.split('-').reverse().join('.')}</span>`:''}${takipRozet(c)}${hatirlatmaRozet(c)}</div>`:''}${sub}</div></td>
     <td><div class="chips">${taskChips}<select class="add-sel add-task" onchange="addItem(${i},'tasks',this.value);this.selectedIndex=0">${addOpts(TASKS,c.tasks||[],'+ Task')}</select></div></td>
-    <td><select class="pill ${SC[c.status]||'s-hold'}" onchange="upd(${i},'status',this.value);render()">${statusOpts(c.status)}</select></td>
+    <td><select class="pill ${SC[c.status]||'s-hold'}" onchange="durumSec(${i},this.value)">${statusOpts(c.status)}</select></td>
     <td><input class="contact" value="${esc(c.contact)}" placeholder="—" onchange="upd(${i},'contact',this.value)"><input class="title" value="${esc(c.title)}" placeholder="Title" onchange="upd(${i},'title',this.value)"></td>
     <td>
       <div class="iconcell"><input class="field phone" value="${esc(c.phone)}" placeholder="Phone" inputmode="tel" onchange="upd(${i},'phone',this.value);render()">${callIc}</div>
@@ -998,6 +998,11 @@ function kartLinkiKopyala(){if(memoIdx<0)return; const l=kartLinki(memoIdx); (na
    5 is gunu (hafta ici) gecmis kayit Hold olur. Cold email, META FDA ve AMAZON bantlari New|Hold'a baktigi icin
    kayit kendi bandinda kalir; yalnizca duz NEW bandi bosalir. 1st meeting bos ise dokunulmaz. */
 function isGunuFarki(iso){ if(!iso)return 0; const a=new Date(iso+'T00:00:00'),b=new Date(); b.setHours(0,0,0,0); let n=0; for(let d=new Date(a);d<b;d.setDate(d.getDate()+1)){ const g=d.getDay(); if(g!==0&&g!==6)n++; } return n; }
+/* 29 Kasim 2026, Mustafa: "completed yazisi eskiden geliyor, hatali; renewal takibimizde olan sari RENEWAL basligi altinda, completed yapildigi an renewal hizmeti verildi olur ve en alttaki COMPLETED'a duser."
+   FDA RENEWAL gorevli, Completed duran ama renewal hizmeti verilmemis kayit eski kaydin tamamlanmasindan kalma: durumu Renewal olur. */
+function renewalDuzelt(arr){ let d=false; arr.forEach(c=>{ if(c.status==='Completed'&&(c.tasks||[]).includes('FDA RENEWAL')&&!(c.notes||[]).includes('Renewal Service Provided')){ c.status='Renewal'; d=true; } }); return d; }
+function durumSec(i,v){ const c=data[i]; const once=c.status; if(v==='Completed'&&once!=='Completed'&&(c.tasks||[]).includes('FDA RENEWAL')&&!(c.notes||[]).includes('Renewal Service Provided')){ renewalYaz(c); } upd(i,'status',v); render(); }
+function renewalYaz(c){ const t=new Date(); const g=String(t.getDate()).padStart(2,'0')+'.'+String(t.getMonth()+1).padStart(2,'0')+'.'+t.getFullYear(); c.notes=(c.notes||[]).concat('Renewal Service Provided'); c.memo=(c.memo||'')+'<div>'+g+': FDA renewal hizmeti verildi.</div>'; }
 function otoHold(arr){ let degisti=false; arr.forEach(c=>{
   if(isOrtak(c)) return;                                                    /* is ortagi hic Hold'a gitmez */
   if(isChewport(c)) return;                                                 /* 21 Ekim: Chewport talebi kendi bandinda kalir */
@@ -1031,7 +1036,7 @@ function render(){
     if(b && b.key==='other' && rn.uyar(data[i])) b=null;
     if(b) kova[b.key].push(i);
     /* 29 Kasim 2026, Mustafa: Completed secilip renewal hizmeti de verildiyse (sagda done) kayit RENEWAL'dan cikar, yalniz en alttaki COMPLETED'da durur. */
-    const rnBitti=data[i].status==='Completed'&&(data[i].notes||[]).includes('Renewal Service Provided');
+    const rnBitti=data[i].status==='Completed'; /* Completed RENEWAL listesinde durmaz */
     if((!b || ['completed','notconv'].includes(b.key)) && rn.uyar(data[i]) && !rnBitti) kova['renewal'].push(i);
   });
   const RSIRA={'Completed':0,'Hold':1,'In Progress':2,'New':3,'Renewal':4,'Not Converted':5};
@@ -1420,7 +1425,7 @@ function removeFile(j){
   data[memoIdx].files.splice(j,1);save();renderFiles();
 }
 function upd(i,k,v){data[i][k]=v;save();}
-function renewalVerildi(i){ const c=data[i]; if(!confirm((c.firm||'')+': renewal hizmeti verildi olarak işaretlensin mi?')) return; const t=new Date(); const g=String(t.getDate()).padStart(2,'0')+'.'+String(t.getMonth()+1).padStart(2,'0')+'.'+t.getFullYear(); c.notes=(c.notes||[]).filter(n=>n!=='Renewal Service Provided').concat('Renewal Service Provided'); c.memo=(c.memo||'')+'<div>'+g+': FDA renewal hizmeti verildi.</div>'; save(); render(); }
+function renewalVerildi(i){ const c=data[i]; if(!confirm((c.firm||'')+': renewal hizmeti verildi olarak işaretlensin mi? Kayıt COMPLETED bölümüne geçer.')) return; durumSec(i,'Completed'); }
 function addItem(i,key,v){if(!v)return;if(!data[i][key])data[i][key]=[];if(!data[i][key].includes(v))data[i][key].push(v);
   if(key==='notes'&&SUPERSEDE[v]){data[i].notes=data[i].notes.filter(n=>n!==SUPERSEDE[v]);}save();render();}
 function rm(i,key,j){
