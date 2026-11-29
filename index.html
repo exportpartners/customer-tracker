@@ -1030,7 +1030,9 @@ function render(){
     const rn=BANTLAR.find(x=>x.key==='renewal');
     if(b && b.key==='other' && rn.uyar(data[i])) b=null;
     if(b) kova[b.key].push(i);
-    if((!b || ['completed','notconv'].includes(b.key)) && rn.uyar(data[i])) kova['renewal'].push(i);
+    /* 29 Kasim 2026, Mustafa: Completed secilip renewal hizmeti de verildiyse (sagda done) kayit RENEWAL'dan cikar, yalniz en alttaki COMPLETED'da durur. */
+    const rnBitti=data[i].status==='Completed'&&(data[i].notes||[]).includes('Renewal Service Provided');
+    if((!b || ['completed','notconv'].includes(b.key)) && rn.uyar(data[i]) && !rnBitti) kova['renewal'].push(i);
   });
   const RSIRA={'Completed':0,'Hold':1,'In Progress':2,'New':3,'Renewal':4,'Not Converted':5};
   kova.renewal.sort((a,b)=>(RSIRA[data[a].status]??9)-(RSIRA[data[b].status]??9));
