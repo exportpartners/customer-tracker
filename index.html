@@ -34,6 +34,8 @@
   .firmcell{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%}
   .ek-satir{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px}.etiket-rozet{background:#232F3E;color:#fff;font-size:10.5px;font-weight:600;border-radius:999px;padding:2px 8px}.son-temas{font-size:10.5px;color:#6b7280}
   .firmrow{display:flex;align-items:center;gap:6px;width:100%}
+  .insta-rozet{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;padding:2px 9px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.3px;color:#fff;background:linear-gradient(135deg,#6E1630,#A8395A);white-space:nowrap}
+  .insta-rozet svg{width:11px;height:11px}
   .sub{display:flex;align-items:center;gap:6px;padding-left:4px}
   .product{border:none;background:transparent;outline:none;font-size:11.5px;font-weight:600;color:#6b7280;width:100%;min-width:130px;padding:1px 3px;font-style:italic}
   .product::placeholder{color:#b3bac5;font-style:normal;font-weight:500}
@@ -872,7 +874,7 @@ function rowHtml(c,i,pos){
   }
   const alt=pos%2?'alt':'';
   return `<tr class="${alt}">
-    <td><div class="firmcell"><div class="firmrow">${takipKutu(c)}<input class="firm" data-i="${i}" value="${esc(c.firm)}" placeholder="Company" onchange="upd(${i},'firm',this.value)"><button class="tasi" onclick="satirTasi(${i},-1)" title="Bir üste taşı">▲</button><button class="tasi" onclick="satirTasi(${i},1)" title="Bir alta taşı">▼</button><button class="del" onclick="del(${i})" title="Delete row">✕</button></div><input class="product" value="${esc(c.product)}" placeholder="Product name" onchange="upd(${i},'product',this.value)">${(c.etiket&&c.etiket.length)||c.sonTemas?`<div class="ek-satir">${(c.etiket||[]).map(e=>`<span class="etiket-rozet">${esc(e)}</span>`).join('')}${c.sonTemas?`<span class="son-temas">Son temas: ${c.sonTemas.split('-').reverse().join('.')}</span>`:''}</div>`:''}${sub}</div></td>
+    <td><div class="firmcell"><div class="firmrow">${takipKutu(c)}<input class="firm" data-i="${i}" value="${esc(c.firm)}" placeholder="Company" onchange="upd(${i},'firm',this.value)">${/^meta/i.test(c.kaynak||'')?'<span class="insta-rozet" title="Instagram / Meta reklamından gelen talep"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/></svg>INSTA</span>':''}<button class="tasi" onclick="satirTasi(${i},-1)" title="Bir üste taşı">▲</button><button class="tasi" onclick="satirTasi(${i},1)" title="Bir alta taşı">▼</button><button class="del" onclick="del(${i})" title="Delete row">✕</button></div><input class="product" value="${esc(c.product)}" placeholder="Product name" onchange="upd(${i},'product',this.value)">${(c.etiket&&c.etiket.length)||c.sonTemas?`<div class="ek-satir">${(c.etiket||[]).map(e=>`<span class="etiket-rozet">${esc(e)}</span>`).join('')}${c.sonTemas?`<span class="son-temas">Son temas: ${c.sonTemas.split('-').reverse().join('.')}</span>`:''}</div>`:''}${sub}</div></td>
     <td><div class="chips">${taskChips}<select class="add-sel add-task" onchange="addItem(${i},'tasks',this.value);this.selectedIndex=0">${addOpts(TASKS,c.tasks||[],'+ Task')}</select></div></td>
     <td><select class="pill ${SC[c.status]||'s-hold'}" onchange="upd(${i},'status',this.value);render()">${statusOpts(c.status)}</select></td>
     <td><input class="contact" value="${esc(c.contact)}" placeholder="—" onchange="upd(${i},'contact',this.value)"><input class="title" value="${esc(c.title)}" placeholder="Title" onchange="upd(${i},'title',this.value)"></td>
@@ -937,8 +939,7 @@ const BANTLAR=[
   /* 6 Ekim 2026, Mustafa: "Meta'dan gelen FDA inquiry'leri mavi META FDA bolumunde olacak; Meta'dan Amazon gelirse
      AMAZON altinda." META artik EK liste degil, kaydin KENDI bandi: kaynagi Meta olan ve acik (New) duran, Amazon
      olmayan kayit NEW yerine burada durur. Amazon olan isAmazon ile once yakalanir. */
-  {key:'meta',       label:'<svg class="ig" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="#fff" stroke="none"/></svg>INSTA-FDA',       cls:'sec-meta',         uyar:c=>/^meta/i.test(c.kaynak||'')&&c.status==='New'},
-  /* 27 Kasim 2026, Mustafa: "insta'dakileri Hold'a alamiyorum, alabilmeliyim." INSTA-FDA yalniz New tutar; elle Hold yapilan Meta kaydi HOLD bandina iner. otoHold Meta kaydini yine kendiliginden Hold yapmaz. */
+  /* 29 Kasim 2026, Mustafa: "insta ayri bir section olmasin, sadece bir insta badge olsun oval firma ismi saginda." INSTA-FDA bandi kalkti; Meta kaydi durumuna gore NEW ya da HOLD'da durur, firma adinin saginda oval INSTA rozeti tasir. */
   {key:'new',        label:'NEW',            cls:'sec-new',          uyar:c=>isNewActive(c)},
   {key:'hold',       label:'HOLD',           cls:'sec-hold',         uyar:c=>c.status==='Hold'},
   /* 11 Sep 2026, Mustafa: "In Progress olan Molu Et'i ayri, progress olarak
@@ -985,7 +986,7 @@ function isGunuFarki(iso){ if(!iso)return 0; const a=new Date(iso+'T00:00:00'),b
 function otoHold(arr){ let degisti=false; arr.forEach(c=>{
   if(isOrtak(c)) return;                                                    /* is ortagi hic Hold'a gitmez */
   if(isChewport(c)) return;                                                 /* 21 Ekim: Chewport talebi kendi bandinda kalir */
-  if(/^meta/i.test(c.kaynak||'')&&!(c.tasks||[]).some(x=>/^AMAZON/.test(x))) return; /* 6 Ekim: Meta FDA talebi hic Hold'a gitmez, adet gorunsun */
+  /* 29 Kasim: Meta istisnasi kalkti; INSTA bandi yok, Meta kaydi da 5 is gunu kuralina girer. */
   if((c.kaynak||'')==='Cold email'){ if(c.status==='New'&&teklifGitti(c)){ c.status='Hold'; degisti=true; } return; }
   if(c.status==='New'&&c.firstMeeting&&isGunuFarki(c.firstMeeting)>5){ c.status='Hold'; degisti=true; } }); return degisti; }
 function render(){
@@ -1030,7 +1031,7 @@ function render(){
   /* 20 Kasim 2026, Mustafa: "tracker'da gorusme yapilanlari asagi dogru at, otekiler ustte dursun." Gorusmesi yapilan
      (Intro / Follow-up / Technical Call Done) kayit bandin altina iner; iki grup kendi icinde tarihe gore. */
   const gorusuldu=(c)=>(c.notes||[]).some(n=>/Call Done$/.test(n));
-  ['new','amazon','chewport','meta','cold','hold'].forEach(k=>{ if(kova[k]) kova[k].sort((a,b)=>{
+  ['new','amazon','chewport','sirket','cold','hold'].forEach(k=>{ if(kova[k]) kova[k].sort((a,b)=>{
     const ga=gorusuldu(data[a]), gb=gorusuldu(data[b]);
     if(ga!==gb) return ga?1:-1;
     const ta=yeniTarih(data[a]), tb=yeniTarih(data[b]);
@@ -1050,7 +1051,7 @@ function render(){
   /* Mukerrerlik olcumu: her indeks tam bir bantta olmali. Bozulursa sessiz
      kalmaz, sayfanin ustunde uyari cikar. */
   const gorulen=new Set(); let mukerrer=0;
-  Object.entries(kova).forEach(([k,l])=>{ if(k==='renewal'||k==='meta') return; l.forEach(i=>{ if(gorulen.has(i)) mukerrer++; gorulen.add(i); }); });
+  Object.entries(kova).forEach(([k,l])=>{ if(k==='renewal') return; l.forEach(i=>{ if(gorulen.has(i)) mukerrer++; gorulen.add(i); }); });
   if(mukerrer) toast('UYARI: '+mukerrer+' kayit iki bantta birden gorunuyor');
 
   let html='';
@@ -1059,9 +1060,11 @@ function render(){
      alt bolum olarak durur. */
   /* 6 Ekim 2026, Mustafa: "META FDA NEW'in altinda olacak." META FDA ve COLD EMAIL, NEW'in hemen altinda girintili alt bolum. */
   /* 7 Ekim 2026, Mustafa: "AMAZON NEW altinda olsun." AMAZON da NEW'in altinda girintili alt bolum, ilk sirada. */
-  const ALT=['amazon','chewport','meta','cold'];
-  const CIZIM=BANTLAR.filter(b=>!ALT.includes(b.key)); CIZIM.splice(CIZIM.findIndex(b=>b.key==='new')+1,0,...ALT.map(k=>BANTLAR.find(b=>b.key===k)));
-  /* AMAZON bandi IN PROGRESS'in hemen altinda cizilir (6 Ekim 2026 gece, Mustafa; siniflandirma sirasi ayri) */
+  /* 29 Kasim 2026, Mustafa: "en ustte NEW, altinda HOLD, altinda PROGRESS; onun altinda CHEWPORT ve altinda RENEWAL
+     seklinde devam." NEW'in alt bantlari (AMAZON, SIRKET, COLD) NEW'in altinda girintili kalir; CHEWPORT ana bant. */
+  const ALT=['amazon','sirket','cold'];
+  const SIRA=['new',...ALT,'hold','progress','chewport','renewal','overdue','refusal','completed','notconv','other'];
+  const CIZIM=SIRA.map(k=>BANTLAR.find(b=>b.key===k)).filter(Boolean);
   for(const b of CIZIM){
     const satirlar=kova[b.key];
     if(!satirlar.length) continue;
