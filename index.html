@@ -397,7 +397,7 @@ const GLOBE='<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-
    Renewal'in altina kondu, digerlerinin birbirine gore sirasi bozulmadi. */
 const STATUSES=['New','Renewal','In Progress','Hold','Import Refusal','Over Due','Completed','Not Converted'];
 const TASKS=['FDA&DUNS','FDA RENEWAL','LABEL REVIEW','USDA/APHIS REGISTRATION','USDA ADDITIONAL PRODUCT REG.','VS PERMIT FEE','US CUSTOMS','CUSTOMS REG.','CUSTOMS BOND','SID','FCE','US IMPORT','CANADA IMPORT','COSMETICS FACILITY REG.','COSMETICS PRODUCT REG.','AMAZON','AMAZON DE','SHIPMENT','TRADEMARK','LLC FORMATION','SHORT CONSULTING','PARTNERSHIP','PROCESS AUTHORITY LETTER','SAMPLE'];
-const NOTES=['Awaiting Our Reply','Awaiting Intro Call','Intro Email Sent','Pricing Email Sent','Proposal Sent','Proforma Invoice Sent','Payment Not Received','Technical Call Pending','Technical Call Done','Intro Call Done','Follow-up Call Done','Follow-up Email Sent','Awaiting Client Export','Awaiting FDA Reply','FDA Registration Completed','Video Meeting Planned','Awaiting Client Info','Renewal Contacted','Quote In Preparation','Address Sent'];
+const NOTES=['Awaiting Our Reply','Awaiting Intro Call','Intro Email Sent','Pricing Email Sent','Proposal Sent','Proforma Invoice Sent','Payment Not Received','Technical Call Pending','Technical Call Done','Intro Call Done','Follow-up Call Done','Follow-up Email Sent','Awaiting Client Export','Awaiting FDA Reply','FDA Registration Completed','Renewal Service Provided','Video Meeting Planned','Awaiting Client Info','Renewal Contacted','Quote In Preparation','Address Sent'];
 const RED_NOTES=['Payment Not Received','Technical Call Pending'];
 const ORANGE_NOTES=['Proforma Invoice Sent'];
 /* Pricing Email Sent: fiyat PDF teklif ya da proforma ile degil, mailin
@@ -552,7 +552,7 @@ function initData(){
 
 function statusOpts(sel){return STATUSES.map(s=>`<option ${s===sel?'selected':''}>${s}</option>`).join('');}
 function addOpts(list,existing,label){return `<option value="">${label}</option>`+list.filter(t=>!existing.includes(t)).map(t=>`<option value="${esc(t)}">${t}</option>`).join('');}
-const NOTE_RENK={'Quote In Preparation':'note-magenta','Address Sent':'note-teal','Awaiting FDA Reply':'note-slate','FDA Registration Completed':'note-forest','Intro Call Done':'note-brown','Awaiting Client Export':'note-olive','Renewal Contacted':'note-sky','Follow-up Email Sent':'note-indigo'};
+const NOTE_RENK={'Quote In Preparation':'note-magenta','Address Sent':'note-teal','Awaiting FDA Reply':'note-slate','FDA Registration Completed':'note-forest','Renewal Service Provided':'note-forest','Intro Call Done':'note-brown','Awaiting Client Export':'note-olive','Renewal Contacted':'note-sky','Follow-up Email Sent':'note-indigo'};
 function noteClass(n){if(NOTE_RENK[n])return NOTE_RENK[n];if(AQUA_NOTES.includes(n))return 'note-aqua';if(BLUE_NOTES.includes(n))return 'note-blue';if(LILAC_NOTES.includes(n))return 'note-lilac';if(PURPLE_NOTES.includes(n))return 'note-purple';if(BURGUNDY_NOTES.includes(n))return 'note-burgundy';if(RED_NOTES.includes(n))return 'note-red';if(ORANGE_NOTES.includes(n))return 'note-orange';if(GREEN_NOTES.includes(n))return 'note-green';return 'note';}
 function openMail(e){window.open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(e),'_blank');}
 
@@ -879,6 +879,13 @@ function rowHtml(c,i,pos){
     acts+=`<span class="sent-tag">✓ Technical submitted</span>`;
   }
   }
+  /* 29 Kasim 2026, Mustafa: renewal satirinda en sagda "renewal hizmeti verildi" secimi; verilince Action notuna ve memo'ya girer. */
+  if((c.tasks||[]).includes('FDA RENEWAL')&&c.status!=='In Progress'){
+    if(acts) acts+='<div style="height:6px"></div>';
+    acts+=(c.notes||[]).includes('Renewal Service Provided')
+      ?`<span class="sent-tag">✓ Renewal hizmeti verildi</span>`
+      :`<button class="submit-btn" style="background:#1f6f3f" onclick="renewalVerildi(${i})">RENEWAL<small style="display:block;font-weight:600">hizmeti verildi</small></button>`;
+  }
   const alt=pos%2?'alt':'';
   return `<tr class="${alt}">
     <td><div class="firmcell"><div class="firmrow">${takipKutu(c)}<input class="firm" data-i="${i}" value="${esc(c.firm)}" placeholder="Company" onchange="upd(${i},'firm',this.value)">${/^meta/i.test(c.kaynak||'')?'<span class="insta-rozet" title="Instagram / Meta reklamından gelen talep"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/></svg>INSTA</span>':''}<button class="tasi" onclick="satirTasi(${i},-1)" title="Bir üste taşı">▲</button><button class="tasi" onclick="satirTasi(${i},1)" title="Bir alta taşı">▼</button><button class="del" onclick="del(${i})" title="Delete row">✕</button></div><input class="product" value="${esc(c.product)}" placeholder="Product name" onchange="upd(${i},'product',this.value)">${(c.etiket&&c.etiket.length)||c.sonTemas||takipRozet(c)||hatirlatmaRozet(c)?`<div class="ek-satir">${(c.etiket||[]).map(e=>`<span class="etiket-rozet">${esc(e)}</span>`).join('')}${c.sonTemas?`<span class="son-temas">Son temas: ${c.sonTemas.split('-').reverse().join('.')}</span>`:''}${takipRozet(c)}${hatirlatmaRozet(c)}</div>`:''}${sub}</div></td>
@@ -948,7 +955,8 @@ const BANTLAR=[
      olmayan kayit NEW yerine burada durur. Amazon olan isAmazon ile once yakalanir. */
   /* 29 Kasim 2026, Mustafa: "insta ayri bir section olmasin, sadece bir insta badge olsun oval firma ismi saginda." INSTA-FDA bandi kalkti; Meta kaydi durumuna gore NEW ya da HOLD'da durur, firma adinin saginda oval INSTA rozeti tasir. */
   {key:'new',        label:'NEW',            cls:'sec-new',          uyar:c=>isNewActive(c)},
-  {key:'hold',       label:'HOLD',           cls:'sec-hold',         uyar:c=>c.status==='Hold'},
+  /* 29 Kasim 2026, Mustafa: "renewal alaninda hold secilirse hold'a atmasin; temasa gectik, renewal hizmeti icin bekliyoruz." FDA RENEWAL gorevli Hold kaydi RENEWAL'da kalir. */
+  {key:'hold',       label:'HOLD',           cls:'sec-hold',         uyar:c=>c.status==='Hold'&&!(c.tasks||[]).includes('FDA RENEWAL')},
   /* 11 Sep 2026, Mustafa: "In Progress olan Molu Et'i ayri, progress olarak
      gormek istiyorum." A record whose status is In Progress is active work
      and belongs in IN PROGRESS even if its task list carries FDA RENEWAL;
@@ -1410,6 +1418,7 @@ function removeFile(j){
   data[memoIdx].files.splice(j,1);save();renderFiles();
 }
 function upd(i,k,v){data[i][k]=v;save();}
+function renewalVerildi(i){ const c=data[i]; if(!confirm((c.firm||'')+': renewal hizmeti verildi olarak işaretlensin mi?')) return; const t=new Date(); const g=String(t.getDate()).padStart(2,'0')+'.'+String(t.getMonth()+1).padStart(2,'0')+'.'+t.getFullYear(); c.notes=(c.notes||[]).filter(n=>n!=='Renewal Service Provided').concat('Renewal Service Provided'); c.memo=(c.memo||'')+'<div>'+g+': FDA renewal hizmeti verildi.</div>'; save(); render(); }
 function addItem(i,key,v){if(!v)return;if(!data[i][key])data[i][key]=[];if(!data[i][key].includes(v))data[i][key].push(v);
   if(key==='notes'&&SUPERSEDE[v]){data[i].notes=data[i].notes.filter(n=>n!==SUPERSEDE[v]);}save();render();}
 function rm(i,key,j){
