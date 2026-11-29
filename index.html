@@ -540,7 +540,7 @@ function initData(){
       payYukle();
       dbRef.on('value',snap=>{
         const val=snap.val();
-        if(val){data=toArr(val).map(normalize);const d1=ensureIds(data),d2=otoHold(data),d3=renewalDuzelt(data);if(d1||d2||d3)save();}
+        if(val){data=toArr(val).map(normalize);const d1=ensureIds(data),d2=otoHold(data),d3=renewalDuzelt(data),d4=fdaBittiNot(data);if(d1||d2||d3||d4)save();}
         else{data=localData();try{dbRef.set(data);}catch(e){}}
         setSync('cloud');render();derinLink();
       },err=>{console.error(err);dbRef=null;filesRef=null;data=localData();setSync('local');render();});
@@ -1001,7 +1001,9 @@ function isGunuFarki(iso){ if(!iso)return 0; const a=new Date(iso+'T00:00:00'),b
 /* 29 Kasim 2026, Mustafa: "completed yazisi eskiden geliyor, hatali; renewal takibimizde olan sari RENEWAL basligi altinda, completed yapildigi an renewal hizmeti verildi olur ve en alttaki COMPLETED'a duser."
    FDA RENEWAL gorevli, Completed duran ama renewal hizmeti verilmemis kayit eski kaydin tamamlanmasindan kalma: durumu Renewal olur. */
 function renewalDuzelt(arr){ let d=false; arr.forEach(c=>{ if(c.status==='Completed'&&(c.tasks||[]).includes('FDA RENEWAL')&&!(c.notes||[]).includes('Renewal Service Provided')){ c.status='Renewal'; d=true; } }); return d; }
-function durumSec(i,v){ const c=data[i]; const once=c.status; if(v==='Completed'&&once!=='Completed'&&(c.tasks||[]).includes('FDA RENEWAL')&&!(c.notes||[]).includes('Renewal Service Provided')){ renewalYaz(c); } upd(i,'status',v); render(); }
+/* 29 Kasim 2026, Mustafa: "FDA Registration Completed" notu FDA kaydi biten herkeste olsun. FDA&DUNS gorevli kayit Completed ise (ya da Completed'dan Renewal'a donmusse, yani ilk kayit bizde bittiyse) not eklenir. */
+function fdaBittiNot(arr){ let d=false; arr.forEach(c=>{ const t=c.tasks||[]; if(t.includes('FDA&DUNS')&&(c.status==='Completed'||(c.status==='Renewal'&&t.includes('FDA RENEWAL')))&&!(c.notes||[]).includes('FDA Registration Completed')){ c.notes=(c.notes||[]).concat('FDA Registration Completed'); d=true; } }); return d; }
+function durumSec(i,v){ const c=data[i]; const once=c.status; if(v==='Completed'&&(c.tasks||[]).includes('FDA&DUNS')&&!(c.notes||[]).includes('FDA Registration Completed')) c.notes=(c.notes||[]).concat('FDA Registration Completed'); if(v==='Completed'&&once!=='Completed'&&(c.tasks||[]).includes('FDA RENEWAL')&&!(c.notes||[]).includes('Renewal Service Provided')){ renewalYaz(c); } upd(i,'status',v); render(); }
 function renewalYaz(c){ const t=new Date(); const g=String(t.getDate()).padStart(2,'0')+'.'+String(t.getMonth()+1).padStart(2,'0')+'.'+t.getFullYear(); c.notes=(c.notes||[]).concat('Renewal Service Provided'); c.memo=(c.memo||'')+'<div>'+g+': FDA renewal hizmeti verildi.</div>'; }
 function otoHold(arr){ let degisti=false; arr.forEach(c=>{
   if(isOrtak(c)) return;                                                    /* is ortagi hic Hold'a gitmez */
