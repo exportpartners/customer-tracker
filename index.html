@@ -397,7 +397,7 @@ const GLOBE='<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-
    Renewal'in altina kondu, digerlerinin birbirine gore sirasi bozulmadi. */
 const STATUSES=['New','Renewal','In Progress','Hold','Import Refusal','Over Due','Completed','Not Converted'];
 const TASKS=['FDA&DUNS','FDA RENEWAL','LABEL REVIEW','USDA/APHIS REGISTRATION','USDA ADDITIONAL PRODUCT REG.','VS PERMIT FEE','US CUSTOMS','CUSTOMS REG.','CUSTOMS BOND','SID','FCE','US IMPORT','CANADA IMPORT','COSMETICS FACILITY REG.','COSMETICS PRODUCT REG.','AMAZON','AMAZON DE','SHIPMENT','TRADEMARK','LLC FORMATION','SHORT CONSULTING','PARTNERSHIP','PROCESS AUTHORITY LETTER','SAMPLE'];
-const NOTES=['Awaiting Our Reply','Awaiting Intro Call','Intro Email Sent','Pricing Email Sent','Proposal Sent','Proforma Invoice Sent','Payment Not Received','Technical Call Pending','Technical Call Done','Intro Call Done','Follow-up Call Done','Follow-up Email Sent','Awaiting Client Export','Awaiting FDA Reply','FDA Registration Completed','Renewal Service Provided','Video Meeting Planned','Awaiting Client Info','Renewal Contacted','Quote In Preparation','Address Sent'];
+const NOTES=['Awaiting Our Reply','Awaiting Intro Call','Intro Email Sent','Pricing Email Sent','Proposal Sent','Proforma Invoice Sent','Payment Not Received','Technical Call Pending','Technical Call Done','Intro Call Done','Follow-up Call Done','Follow-up Email Sent','Awaiting Client Export','Awaiting FDA Reply','FDA Registration Completed','Renewal Completed','Video Meeting Planned','Awaiting Client Info','Renewal Contacted','Quote In Preparation','Address Sent'];
 const RED_NOTES=['Payment Not Received','Technical Call Pending'];
 const ORANGE_NOTES=['Proforma Invoice Sent'];
 /* Pricing Email Sent: fiyat PDF teklif ya da proforma ile degil, mailin
@@ -552,7 +552,7 @@ function initData(){
 
 function statusOpts(sel){return STATUSES.map(s=>`<option ${s===sel?'selected':''}>${s}</option>`).join('');}
 function addOpts(list,existing,label){return `<option value="">${label}</option>`+list.filter(t=>!existing.includes(t)).map(t=>`<option value="${esc(t)}">${t}</option>`).join('');}
-const NOTE_RENK={'Quote In Preparation':'note-magenta','Address Sent':'note-teal','Awaiting FDA Reply':'note-slate','FDA Registration Completed':'note-forest','Renewal Service Provided':'note-forest','Intro Call Done':'note-brown','Awaiting Client Export':'note-olive','Renewal Contacted':'note-sky','Follow-up Email Sent':'note-indigo'};
+const NOTE_RENK={'Quote In Preparation':'note-magenta','Address Sent':'note-teal','Awaiting FDA Reply':'note-slate','FDA Registration Completed':'note-forest','Renewal Completed':'note-forest','Intro Call Done':'note-brown','Awaiting Client Export':'note-olive','Renewal Contacted':'note-sky','Follow-up Email Sent':'note-indigo'};
 function noteClass(n){if(NOTE_RENK[n])return NOTE_RENK[n];if(AQUA_NOTES.includes(n))return 'note-aqua';if(BLUE_NOTES.includes(n))return 'note-blue';if(LILAC_NOTES.includes(n))return 'note-lilac';if(PURPLE_NOTES.includes(n))return 'note-purple';if(BURGUNDY_NOTES.includes(n))return 'note-burgundy';if(RED_NOTES.includes(n))return 'note-red';if(ORANGE_NOTES.includes(n))return 'note-orange';if(GREEN_NOTES.includes(n))return 'note-green';return 'note';}
 function openMail(e){window.open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(e),'_blank');}
 
@@ -882,7 +882,7 @@ function rowHtml(c,i,pos){
   /* 29 Kasim 2026, Mustafa: renewal satirinda en sagda "renewal hizmeti verildi" secimi; verilince Action notuna ve memo'ya girer. */
   if((c.tasks||[]).includes('FDA RENEWAL')&&c.status!=='In Progress'){
     if(acts) acts+='<div style="height:6px"></div>';
-    acts+=(c.notes||[]).includes('Renewal Service Provided')
+    acts+=(c.notes||[]).includes('Renewal Completed')
       ?`<span class="sent-tag">✓ Renewal hizmeti verildi</span>`
       :`<button class="submit-btn" style="background:#1f6f3f" onclick="renewalVerildi(${i})">RENEWAL<small style="display:block;font-weight:600">hizmeti verildi</small></button>`;
   }
@@ -1000,9 +1000,9 @@ function kartLinkiKopyala(){if(memoIdx<0)return; const l=kartLinki(memoIdx); (na
 function isGunuFarki(iso){ if(!iso)return 0; const a=new Date(iso+'T00:00:00'),b=new Date(); b.setHours(0,0,0,0); let n=0; for(let d=new Date(a);d<b;d.setDate(d.getDate()+1)){ const g=d.getDay(); if(g!==0&&g!==6)n++; } return n; }
 /* 29 Kasim 2026, Mustafa: "completed yazisi eskiden geliyor, hatali; renewal takibimizde olan sari RENEWAL basligi altinda, completed yapildigi an renewal hizmeti verildi olur ve en alttaki COMPLETED'a duser."
    FDA RENEWAL gorevli, Completed duran ama renewal hizmeti verilmemis kayit eski kaydin tamamlanmasindan kalma: durumu Renewal olur. */
-function renewalDuzelt(arr){ let d=false; arr.forEach(c=>{ if(c.status==='Completed'&&(c.tasks||[]).includes('FDA RENEWAL')&&!(c.notes||[]).includes('Renewal Service Provided')){ c.status='Renewal'; d=true; } }); return d; }
-function durumSec(i,v){ const c=data[i]; const once=c.status; if(v==='Completed'&&once!=='Completed'&&(c.tasks||[]).includes('FDA RENEWAL')&&!(c.notes||[]).includes('Renewal Service Provided')){ renewalYaz(c); } upd(i,'status',v); render(); }
-function renewalYaz(c){ const t=new Date(); const g=String(t.getDate()).padStart(2,'0')+'.'+String(t.getMonth()+1).padStart(2,'0')+'.'+t.getFullYear(); c.notes=(c.notes||[]).concat('Renewal Service Provided'); c.memo=(c.memo||'')+'<div>'+g+': FDA renewal hizmeti verildi.</div>'; }
+function renewalDuzelt(arr){ let d=false; arr.forEach(c=>{ if(c.status==='Completed'&&(c.tasks||[]).includes('FDA RENEWAL')&&!(c.notes||[]).includes('Renewal Completed')){ c.status='Renewal'; d=true; } }); return d; }
+function durumSec(i,v){ const c=data[i]; const once=c.status; if(v==='Completed'&&once!=='Completed'&&(c.tasks||[]).includes('FDA RENEWAL')&&!(c.notes||[]).includes('Renewal Completed')){ renewalYaz(c); } upd(i,'status',v); render(); }
+function renewalYaz(c){ const t=new Date(); const g=String(t.getDate()).padStart(2,'0')+'.'+String(t.getMonth()+1).padStart(2,'0')+'.'+t.getFullYear(); c.notes=(c.notes||[]).concat('Renewal Completed'); c.memo=(c.memo||'')+'<div>'+g+': FDA renewal hizmeti verildi.</div>'; }
 function otoHold(arr){ let degisti=false; arr.forEach(c=>{
   if(isOrtak(c)) return;                                                    /* is ortagi hic Hold'a gitmez */
   if(isChewport(c)) return;                                                 /* 21 Ekim: Chewport talebi kendi bandinda kalir */
