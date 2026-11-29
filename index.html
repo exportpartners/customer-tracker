@@ -810,7 +810,7 @@ function takipKutu(c){
   if(yakin) return '<input type="checkbox" disabled title="Son mail 2 günden yeni (son temas '+esc(c.sonTemas)+')" style="width:15px;height:15px;margin:0 4px 0 0;opacity:.35;flex:0 0 auto">'+roz;
   return '<input type="checkbox" class="takipsec" title="Follow-up için seç" style="width:15px;height:15px;margin:0 4px 0 0;accent-color:#FF7D07;flex:0 0 auto" '+(TAKIP_SEC.has(c.id)?'checked ':'')+'onchange="takipSecim(\''+esc(c.id)+'\',this.checked)">'+roz;
 }
-function takipRozet(c){ if(!takipYetki()||!c.takipSonuc) return ''; const gt=(c.takipSonuc.match(/^gitti\s+(\d{1,2}\.\d{1,2})/)||[])[1]; return gt?'<span class="takip-gitti" title="'+esc(c.takipSonuc)+'">✓ Follow-up e-mail sent '+esc(gt)+'</span>':''; }
+function takipRozet(c){ if(!takipYetki()||!c.takipSonuc||/progress|completed/i.test(c.status||'')) return ''; /* 29 Kasim 2026, Mustafa: is progress'teyse follow-up bilgisi gerekmez */ const gt=(c.takipSonuc.match(/^gitti\s+(\d{1,2}\.\d{1,2})/)||[])[1]; return gt?'<span class="takip-gitti" title="'+esc(c.takipSonuc)+'">✓ Follow-up e-mail sent '+esc(gt)+'</span>':''; }
 function takipSecim(id,acik){ if(acik) TAKIP_SEC.add(id); else TAKIP_SEC.delete(id); takipDugme(); }
 function takipDugme(){const b=document.getElementById('takipBtn'); if(!b) return; b.style.display=(takipYetki()&&TAKIP_SEC.size)?'':'none'; b.disabled=false; b.style.opacity='1'; /* 13 Ekim: secim yokken hic gorunmez */ b.textContent='Follow-up e-postası gönder ('+TAKIP_SEC.size+')'; b.title=TAKIP_SEC.size?'Seçilen firmalara ayrı ayrı follow-up gider':'Önce firma adının solundaki kutulardan seçin';}
 function takipGonder(){
