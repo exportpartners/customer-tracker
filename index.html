@@ -1314,10 +1314,15 @@ function dropToHold(i){
 const KAYNAKLAR=['','Google reklam','Organik arama','Google','Meta reklam','Cold email','Yönlendirme','Tavsiye','Fuar / etkinlik','Bilinmiyor'];
 function kaynakSec(v){ if(memoIdx<0)return; data[memoIdx].kaynak=v; save(); toast(v?('Kaynak: '+v):'Kaynak silindi'); }
 let memoIdx=-1;
+/* 3 Aralik 2026 (Mustafa): bu kartlarin gorusme notu opr@ girisinde ekranda gosterilmez.
+   Yalniz ekran gizlemesi; veri ayni listede durur. Gizliyken saveMemo notu ezmez. */
+const NOT_GIZLI_OPR=['gonderilen63100fbe'];
+function notGizli(c){const e=(firebase.auth&&firebase.auth().currentUser&&firebase.auth().currentUser.email)||'';return /^opr@/.test(e)&&!!c&&NOT_GIZLI_OPR.includes(c.id);}
 function openMemo(i){
   memoIdx=i;
   document.getElementById('memoTitle').innerHTML=esc(data[i].firm||'(no company)')+'<small>'+(data[i].portalUid?'MÜŞTERİ FORMU · NOTLAR':'NOTLAR & DOSYALAR')+'</small>';
-  document.getElementById('memoText').innerHTML=toRich(data[i].memo||'');
+  document.getElementById('memoText').innerHTML=notGizli(data[i])?'':toRich(data[i].memo||'');
+  document.getElementById('memoText').contentEditable=notGizli(data[i])?'false':'true';
   var ks=document.getElementById('memoKaynak');
   if(ks) ks.innerHTML=KAYNAKLAR.map(function(k){
     return '<option value="'+esc(k)+'"'+((data[i].kaynak||'')===k?' selected':'')+'>'+(k||'— seçilmedi —')+'</option>';}).join('');
@@ -1327,7 +1332,7 @@ function openMemo(i){
 function closeMemo(){document.getElementById('memoBg').classList.remove('show');if(memoIdx>=0&&data[memoIdx]&&data[memoIdx].portalUid)delete PORTAL_OZET[data[memoIdx].portalUid];memoIdx=-1;portalSonMesaj='';render();}
 function saveMemo(){
   if(memoIdx<0)return;
-  data[memoIdx].memo=cleanRich(document.getElementById('memoText').innerHTML);
+  if(!notGizli(data[memoIdx])) data[memoIdx].memo=cleanRich(document.getElementById('memoText').innerHTML);
   save();toast('Saved');closeMemo();
 }
 /* Notes support basic formatting. Older plain-text notes are converted on open,
