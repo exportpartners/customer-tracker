@@ -87,7 +87,7 @@ ol.is{margin:0;padding-left:18px}ol.is li{margin:5px 0}
     </div>
   </div>
   <nav id="sekmeler">
-    <button data-t="ozet" class="secili">Genel özet</button><button data-t="bulgular">Hedef ağacı</button><button data-t="yol">Yol haritası</button><button data-t="yorum">Yorum</button><button data-t="kelime">Kelimeler</button><button data-t="trafik">Trafik ve talep</button><button data-t="seo">SEO ve GEO</button>
+    <button data-t="ana" class="secili">Ana ekran</button><button data-t="ozet">Genel özet</button><button data-t="bulgular">Hedef ağacı</button><button data-t="yol">Yol haritası</button><button data-t="yorum">Yorum</button><button data-t="kelime">Kelimeler</button><button data-t="trafik">Trafik ve talep</button><button data-t="seo">SEO ve GEO</button>
     <button data-t="teknik">Teknik</button><button data-t="reklam">Reklam</button><button data-t="icerik">İçerik</button>
     <button data-t="gorunurluk">Davranış ve rakip</button><button data-t="hatlar">Hatlar</button><button data-t="oneri">Öneriler</button><button data-t="haftalik">Haftalık analiz</button>
   </nav>
@@ -277,6 +277,7 @@ function ciz(){var a=V.kelime||{},t=V.trafik||{},s=V.seo||{},g=V.geo||{},tk=V.te
  kart('Uyarılar ve sipariş','<table><tr><th>Semrush (ücretsiz)</th><th class="r">Ref.</th></tr>'+(bl.semrush||[]).map(function(x){return '<tr><td>'+e(x[0])+' <span class="etiket">'+e(x[2])+'</span></td><td class="r">'+e(x[1])+'</td></tr>'}).join('')+'</table>'+(bl.uyarilar||[]).map(function(x){return '<div class="oneri"><div class="neden" style="color:#1E1810">'+e(x)+'</div></div>'}).join('')+'<div class="etiket">'+e(bl.siparis)+'</div>','Semrush 1 Kasım, Bing');}
  H+='</div></section>';
  
+ H+='<section class="sekme" id="ana"><h2>Ana ekran: ticari büyüme ağacı</h2>'+hataNotu('agac_ana')+(V.agac_ana_html||'<div class="etiket">Ağaç henüz üretilmedi.</div>')+'</section>';
  H+='<section class="sekme" id="ozet"><h2>Genel özet</h2><div id="oz-sec" style="display:flex;gap:8px;margin:0 0 14px"></div><div id="oz-ic"></div></section>';
  document.getElementById('ana').innerHTML=H;
  // 23 Kasim 2026: her sekmenin ustunde kaynaklarinin son guncellemesi, sikligi; beklenen araligi asan "bayat" (kirmizi)
@@ -289,8 +290,8 @@ function ciz(){var a=V.kelime||{},t=V.trafik||{},s=V.seo||{},g=V.geo||{},tk=V.te
  try{cpcCiz(60)}catch(x){}
  try{((V.trafik||{}).kanal||[]).forEach(function(k,i){kanalCiz(i,60)})}catch(x){}
  document.getElementById('uretim').textContent='Ölçüm ve strateji · son güncelleme '+(V.uretim||'').replace('T',' ')+' · satıra dokun, zaman çizgisi açılır';
- var k='ozet';try{k=localStorage.getItem('ep-metrics-sekme')||'ozet'}catch(x){}
- sekmeAc(document.getElementById(k)?k:'ozet');
+ var k='ana';try{k=sessionStorage.getItem('ep-metrics-sekme')||'ana'}catch(x){}
+ sekmeAc(document.getElementById(k)?k:'ana');
 }
 
 var OZ_DONEM='hafta';
@@ -335,7 +336,7 @@ function ozetCiz(){
  document.getElementById('oz-sec').innerHTML=['hafta','ay','uc'].map(function(k){return '<button data-oz="'+k+'" style="border:1px solid #232F3E;border-radius:999px;padding:6px 18px;font:inherit;font-size:13px;cursor:pointer;background:'+(k==d?'#232F3E':'#fff')+';color:'+(k==d?'#fff':'#232F3E')+'">'+OZ_AD[k]+'</button>'}).join('');
 }
 document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-oz]');if(b){OZ_DONEM=b.getAttribute('data-oz');ozetCiz()}});
-function sekmeAc(id){document.querySelectorAll('#sekmeler button').forEach(function(b){b.classList.toggle('secili',b.getAttribute('data-t')==id)});document.querySelectorAll('.sekme').forEach(function(s){s.classList.toggle('acik',s.id==id)});try{localStorage.setItem('ep-metrics-sekme',id)}catch(x){}}
+function sekmeAc(id){document.querySelectorAll('#sekmeler button').forEach(function(b){b.classList.toggle('secili',b.getAttribute('data-t')==id)});document.querySelectorAll('.sekme').forEach(function(s){s.classList.toggle('acik',s.id==id)});try{sessionStorage.setItem('ep-metrics-sekme',id)}catch(x){}}
 document.getElementById('sekmeler').addEventListener('click',function(ev){var b=ev.target.closest('button');if(b)sekmeAc(b.getAttribute('data-t'))});
 
 function noktalar(sr){var out=[];if(sr.tarihler){for(var i=0;i<sr.v.length;i++)out.push([new Date(sr.tarihler[i]+'T12:00:00'),sr.v[i]])}else{var d=new Date(sr.bas+'T12:00:00');for(var j=0;j<sr.v.length;j++){out.push([new Date(d.getTime()+j*864e5),sr.v[j]])}}return out}
