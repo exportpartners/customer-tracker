@@ -309,7 +309,7 @@
   <div style="display:flex;gap:8px;justify-content:center;opacity:.85">
     <span id="yedekDugmeleri" style="display:none"></span><!-- 29 Ekim 2026, Mustafa: json indirme ve yukleme dugmeleri kaldirildi; yedek sunucu tarafinda otomatik aliniyor -->
     <input id="importFile" type="file" accept="application/json" style="display:none" onchange="importData(event)">
-    <span id="geriAlYeri"></span>
+    <span id="geriAlYeri"></span><span id="silinenYeri"></span>
   </div>
 </footer>
 <div id="toast"></div>
@@ -537,6 +537,7 @@ function initData(){
       if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
       dbRef=firebase.database().ref('ep_tracker_v1');
       filesRef=firebase.database().ref('ep_tracker_files');
+      setTimeout(silinenDugmesi,0);
       payYukle();
       dbRef.on('value',snap=>{
         const val=snap.val();
@@ -1441,7 +1442,59 @@ function rm(i,key,j){
   }
   data[i][key].splice(j,1);save();render();
 }
-function del(i){const r=data[i];if(r&&r.id&&(r.files||[]).length){r.files.forEach(f=>{if(f.key)fileDel(r.id,f.key);});}data.splice(i,1);memoIdx=-1;save();render();}
+/* 5 Aralik 2026 (Sutas olayi, 20 Kasim: acik kayit tek tikla, sorusuz silindi, kimse fark etmedi).
+   (1) Acik is, teklif ya da yazisma tasiyan kayit silinmeden once ne kaybolacagi yazilip sorulur.
+   (2) Silinen kayit 30 gun ep_tracker_files/_silinen altinda tutulur, dosyalari silinmez; "Son silinenler" ile geri gelir.
+   (3) RENEWAL bandinda kaydin baska isi varsa carpi yalniz yenileme kalemini (FDA RENEWAL + hatirlatma) siler. */
+const SILINEN_GUN=30;
+function acikIsOzeti(r){
+  const z=[]; const st=r.status||'';
+  if(st&&st!=='Not Converted'&&st!=='Completed') z.push('durum: '+st);
+  const t=(r.tasks||[]).filter(x=>x!=='FDA RENEWAL'); if(t.length) z.push('işler: '+t.join(', '));
+  const tek=(r.notes||[]).filter(n=>/Proposal|Proforma|Invoice|Intro|Technical/i.test(n)); if(tek.length) z.push('teklif/yazışma: '+tek.join(', '));
+  if((r.memo||'').trim()) z.push('görüşme notu var');
+  if((r.files||[]).length) z.push((r.files||[]).length+' dosya');
+  return z;
+}
+function del(i){
+  const r=data[i]; if(!r) return;
+  const st=r.status||''; const t=r.tasks||[];
+  const renewalBandi=t.includes('FDA RENEWAL')&&(st==='Renewal'||st!=='In Progress');
+  const digerIs=t.filter(x=>x!=='FDA RENEWAL');
+  if(renewalBandi&&digerIs.length){
+    if(!confirm((r.firm||'Kayıt')+': yalnız YENİLEME kalemi (FDA RENEWAL ve hatırlatma) kaldırılsın mı?\n\nKayıt ve diğer işler ('+digerIs.join(', ')+') yerinde kalır.')) return;
+    r.tasks=digerIs; r.hatirlatma=''; if(st==='Renewal') r.status='Hold';
+    save(); render(); toast('Yenileme kalemi kaldırıldı, kayıt duruyor'); return;
+  }
+  const oz=acikIsOzeti(r);
+  const soru=oz.length
+    ? 'DİKKAT: "'+(r.firm||'adsız kayıt')+'" kaydında açık iş var:\n\n- '+oz.join('\n- ')+'\n\nYine de silinsin mi? Kayıt '+SILINEN_GUN+' gün "Son silinenler"de durur, oradan geri alınabilir.'
+    : '"'+(r.firm||'adsız kayıt')+'" silinsin mi? '+SILINEN_GUN+' gün "Son silinenler"den geri alınabilir.';
+  if(!confirm(soru)) return;
+  if(filesRef&&r.id){ filesRef.child('_silinen').child(r.id).set({kayit:JSON.parse(JSON.stringify(r)),zaman:Date.now(),firma:r.firm||'',acik:oz.join('; ')}).catch(e=>toast('Silinen kaydı saklama başarısız: '+(e&&e.message||e))); }
+  data.splice(i,1); memoIdx=-1; save(); render(); silinenDugmesi();
+  toast('Silindi; '+SILINEN_GUN+' gün geri alınabilir');
+}
+function silinenDugmesi(){
+  const yer=document.getElementById('silinenYeri'); if(!yer||!filesRef) return;
+  yer.innerHTML='<button class="mini" onclick="silinenAc()">↺ Son silinenler ('+SILINEN_GUN+' gün)</button>';
+}
+function silinenAc(){
+  if(!filesRef) return;
+  filesRef.child('_silinen').once('value').then(sn=>{
+    const v=sn.val()||{}; const sinir=Date.now()-SILINEN_GUN*864e5;
+    const L=Object.entries(v).filter(([k,x])=>x&&x.zaman>=sinir).sort((a,b)=>b[1].zaman-a[1].zaman);
+    Object.entries(v).filter(([k,x])=>!x||x.zaman<sinir).forEach(([k])=>filesRef.child('_silinen').child(k).remove());
+    if(!L.length){ alert('Son '+SILINEN_GUN+' günde silinen kayıt yok.'); return; }
+    const metin=L.map(([k,x],j)=>(j+1)+') '+(x.firma||'adsız')+' - '+new Date(x.zaman).toLocaleString('tr-TR')+(x.acik?' ('+x.acik+')':'')).join('\n');
+    const n=parseInt(prompt('Geri alınacak kaydın numarası:\n\n'+metin)||'',10);
+    if(!(n>=1&&n<=L.length)) return;
+    const [k,x]=L[n-1];
+    if(data.some(c=>c.id===k)){ alert('Bu kayıt zaten listede.'); return; }
+    data.unshift(normalize(x.kayit)); ensureIds(data);
+    save((tamam,nasil)=>{ if(tamam===false){ alert('Geri alma kaydedilemedi: '+nasil); return; } filesRef.child('_silinen').child(k).remove(); render(); toast((x.firma||'Kayıt')+' geri geldi'); });
+  }).catch(e=>alert('Silinenler okunamadı: '+(e&&e.message||e)));
+}
 function addRow(){openSec.new=true;data.unshift({id:genId(),firm:'',product:'',title:'',assess:[],tasks:[],status:'Hold',contact:'',phone:'',email:'',website:'',notes:[],issuedDate:'',firstMeeting:'',memo:'',files:[],isNew:true,fmSubmitted:false,techSubmitted:false});save();render();const el=document.querySelector('.firm[data-i="0"]');if(el)el.focus();}
 function loadScript(src){return new Promise((res)=>{var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});}
 async function boot(){
