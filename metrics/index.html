@@ -125,6 +125,13 @@ function kelimeTablo(l,bos){if(!l||!l.length)return '<div class="etiket">'+(bos|
   return '<div class="tablo"><table><tr><th>Kelime</th><th class="r">Konum</th><th class="r">Hafta</th><th class="r">Ay</th><th class="r">Ay %</th><th class="r">Tık</th></tr>'+l.map(function(x){
   return '<tr data-s="'+x.s+'"><td>'+e(x.q)+'</td><td class="r '+konumRenk(x.konum)+'">'+sf(x.konum,1)+'</td><td class="r">'+ok(x.hafta)+'</td><td class="r">'+ok(x.ay)+'</td><td class="r">'+(x.ay_yuzde==null?'<span class="sabit">—</span>':'<span class="'+(x.ay_yuzde>=0?'yuk':'dus')+'">'+(x.ay_yuzde>=0?'▲':'▼')+' %'+Math.abs(x.ay_yuzde)+'</span>')+'</td><td class="r">'+sf(x.tik)+'</td></tr>'}).join('')+'</table></div>'}
 
+function oranKart(){var o=V.fable_oran;if(!o)return '<div class="etiket" style="margin-top:14px">Fable oranları: veri yok'+(V.hatalar&&V.hatalar.fable_oran?' ('+e(V.hatalar.fable_oran)+')':'')+'</div>';
+ var u=(o.uretim||[]).map(function(s){return '<tr><td>'+e(s.hat)+'</td><td class="r">'+sf(s.hedef,0)+'</td><td class="r">'+(s.yapilan==null?'<span class="sabit">ölçülemedi</span>':sf(s.yapilan,0))+'</td><td>'+(s.risk?'<span class="dus">'+e(s.risk)+'</span>':'—')+'</td></tr>'}).join('');
+ var k=(o.kelime||[]).map(function(s){return '<tr><td>'+e(s.kelime)+'</td><td class="r">'+sf(s.simdi,1)+'</td><td class="r">'+sf(s.baz,1)+'</td><td>'+e(s.sahip)+'</td><td>'+(s.alarm&&s.alarm.length?'<span class="dus">'+e(s.alarm.join('; '))+'</span>':'—')+'</td></tr>'}).join('');
+ var a=(o.ajan||[]).map(function(s){return '<tr><td>'+e(s.ajan)+'</td><td class="r">'+s.bulgu7+' / '+s.bulgu28+'</td><td class="r">'+s.canli7+' / '+s.canli28+'</td><td class="r">'+s.hedefe7+' / '+s.hedefe28+'</td><td>'+(s.alarm&&s.alarm.length?'<span class="dus">'+e(s.alarm.join('; '))+'</span>':'—')+'</td></tr>'}).join('');
+ return '<div class="kart" style="margin-top:14px"><h3>Fable oranları (salt okunur, '+e(o.tarih)+')</h3><div class="etiket">Üretim kotası, bu hafta</div><div class="tablo"><table><tr><th>Hat</th><th class="r">Hedef</th><th class="r">Yapılan</th><th>Risk</th></tr>'+u+'</table></div>'
+  +'<div class="etiket" style="margin-top:10px">Kelime sahipliği (konum: küçük iyi)</div><div class="tablo"><table><tr><th>Kelime</th><th class="r">Şimdi</th><th class="r">Baz</th><th>Sahip</th><th>Alarm</th></tr>'+k+'</table></div>'
+  +'<div class="etiket" style="margin-top:10px">Ajan oranı (7 gün / 28 gün)</div><div class="tablo"><table><tr><th>Ajan</th><th class="r">Bulgu</th><th class="r">Canlı aksiyon</th><th class="r">Hedefe ulaşan</th><th>Alarm</th></tr>'+a+'</table></div></div>'}
 function ciz(){var a=V.kelime||{},t=V.trafik||{},s=V.seo||{},g=V.geo||{},tk=V.teknik||{},r=V.reklam||{},ic=V.icerik||{},o=V.oneri||{},H='';
  // YORUM
  H+='<section class="sekme" id="yorum"><h2>Yorum ve öneriler</h2>'+hataNotu('yorum')+'<div class="izgara g3">';
@@ -258,7 +265,7 @@ function ciz(){var a=V.kelime||{},t=V.trafik||{},s=V.seo||{},g=V.geo||{},tk=V.te
  H+='</section>';
  // HEDEF AGACI (13 Kasim 2026): hedef -> bulgu -> aksiyon -> sonuc; HTML'i bulgu.py uretir
  H+='<section class="sekme" id="yol"><h2>Yol haritası: 6 aylık model</h2>'+hataNotu('yol')+(V.yol_html||'<div class="etiket">Yol haritası henüz üretilmedi.</div>')+'</section>';
- H+='<section class="sekme" id="bulgular"><h2>Hedef ağacı</h2>'+hataNotu('bulgular')+(V.agac_html||'<div class="etiket">Ağaç henüz üretilmedi.</div>')+'</section>';
+ H+='<section class="sekme" id="bulgular"><h2>Hedef ağacı</h2>'+hataNotu('bulgular')+(V.agac_html||'<div class="etiket">Ağaç henüz üretilmedi.</div>')+oranKart()+'</section>';
  H+='<section class="sekme" id="gorunurluk"><h2>Ziyaretçi davranışı (PostHog)</h2>'+hataNotu('davranis')+hataNotu('backlink');
  if(dv.ziyaretci){
  H+='<div class="izgara g4">'+
