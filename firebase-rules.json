@@ -108,6 +108,17 @@
           ".write": "(!data.exists() && newData.child('s').exists()) || auth != null"
         }
       }
+    },
+    "musteri_panel_v1": {
+      "$musteri": {
+        "kelimeler": {
+          ".read": true,
+          "$id": {
+            ".write": "(!data.exists() && newData.exists()) || auth != null && (auth.token.email == 'deniz@exportpartners.com.tr' || auth.token.email == 'info@exportpartners.com.tr' || auth.token.email == 'yedek@exportpartners.com.tr')",
+            ".validate": "!newData.exists() || auth != null && (auth.token.email == 'deniz@exportpartners.com.tr' || auth.token.email == 'info@exportpartners.com.tr' || auth.token.email == 'yedek@exportpartners.com.tr') || (newData.hasChildren(['s','zaman']) && newData.child('s/iv').isString() && newData.child('s/iv').val().length < 40 && newData.child('s/v').isString() && newData.child('s/v').val().length < 2000 && newData.child('zaman').isNumber() && !newData.hasChild('durum'))"
+          }
+        }
+      }
     }
   }
 }
