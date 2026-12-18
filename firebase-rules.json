@@ -59,16 +59,16 @@
       }
     },
     "bargello_tracker_v2": {
-      ".read": true,
-      ".write": true
+      ".read": "auth != null && (auth.token.email == 'bargello-panel@exportpartners.com.tr' || auth.token.email == 'deniz@exportpartners.com.tr' || auth.token.email == 'info@exportpartners.com.tr' || auth.token.email == 'opr@exportpartners.com.tr' || auth.token.email == 'yedek@exportpartners.com.tr')",
+      ".write": "auth != null && (auth.token.email == 'bargello-panel@exportpartners.com.tr' || auth.token.email == 'deniz@exportpartners.com.tr' || auth.token.email == 'info@exportpartners.com.tr' || auth.token.email == 'opr@exportpartners.com.tr' || auth.token.email == 'yedek@exportpartners.com.tr')"
     },
     "bargello_visits_v1": {
-      ".read": true,
-      ".write": true
+      ".read": "auth != null && (auth.token.email == 'bargello-panel@exportpartners.com.tr' || auth.token.email == 'deniz@exportpartners.com.tr' || auth.token.email == 'info@exportpartners.com.tr' || auth.token.email == 'opr@exportpartners.com.tr' || auth.token.email == 'yedek@exportpartners.com.tr')",
+      ".write": "auth != null && (auth.token.email == 'bargello-panel@exportpartners.com.tr' || auth.token.email == 'deniz@exportpartners.com.tr' || auth.token.email == 'info@exportpartners.com.tr' || auth.token.email == 'opr@exportpartners.com.tr' || auth.token.email == 'yedek@exportpartners.com.tr')"
     },
     "bargello_tracker": {
-      ".read": true,
-      ".write": true
+      ".read": false,
+      ".write": false
     },
     "molubon_tracker_v2": {
       ".read": true,
