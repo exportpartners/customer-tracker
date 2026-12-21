@@ -406,6 +406,9 @@ const ORANGE_NOTES=['Proforma Invoice Sent'];
 const GREEN_NOTES=['Payment Received','Pricing Email Sent'];
 const BURGUNDY_NOTES=['Technical Call Done','Follow-up Call Done'];
 const PURPLE_NOTES=['Proposal Sent'];
+/* 21 Aralik 2026, Mustafa: teklif iletildiyse (Proposal Sent, Pricing Email Sent, Proforma Invoice Sent) tarihi sagdaki tarih hucresinde 1st meeting'in altinda gorunur; alan teklifTarihi, not eklenince bos ise bugun yazilir, elle duzeltilir. */
+const TEKLIF_NOTES=['Proforma Invoice Sent','Proposal Sent','Pricing Email Sent'];
+function bugunISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 const LILAC_NOTES=['Video Meeting Planned'];
 /* Meta'dan yeni lead dustugunde otomatik konur: ilk gorusme bekleniyor. */
 const BLUE_NOTES=['Awaiting Intro Call','Awaiting Our Reply'];
@@ -490,7 +493,7 @@ function normalize(r){
      sira yoksa alan hic yazilmaz. */
   const o={id:r.id||'',firm:r.firm||'',product:r.product||'',title:r.title||'',assess:Array.isArray(r.assess)?r.assess:[],tasks:(r.tasks||[]).map(normTask).filter(t=>!/hatırlatma|hatirlatma/i.test(t)),hatirlatma:r.hatirlatma||((r.tasks||[]).find(t=>/hatırlatma|hatirlatma/i.test(t))||''), /* 29 Kasim 2026, Mustafa: hatirlatma task degil; firma altinda kucuk yesil yazi */status:ESKI_STATUS[r.status]||r.status||'In Progress',
     contact:r.contact||'',phone:r.phone||'',email:r.email||'',website:r.website||'',notes:notes,issuedDate:toISO(r.issuedDate||''),firstMeeting:toISO(r.firstMeeting||''),
-    memo:r.memo||'',files:Array.isArray(r.files)?r.files:[],isNew:!!r.isNew,fmSubmitted:!!r.fmSubmitted,techSubmitted:!!r.techSubmitted,portalUid:r.portalUid||'',portalEmail:r.portalEmail||'',kaynak:r.kaynak||'',etiket:Array.isArray(r.etiket)?r.etiket.filter(Boolean):[],sonTemas:toISO(r.sonTemas||''),takipIstek:r.takipIstek||'',takipYapilan:r.takipYapilan||'',takipSonuc:r.takipSonuc||''}; if(typeof r.sira==='number')o.sira=r.sira; if(r.gelisSaati)o.gelisSaati=String(r.gelisSaati); /* 5 Aralik 2026 (kutu 536): talebin gelis saati, lead betikleri yazar; sayilmazsa save() ile ucar */ if(Array.isArray(r.odemeKalem)&&r.odemeKalem.length)o.odemeKalem=r.odemeKalem; /* 21 Ekim 2026: Stripe odeme kalemleri (kgp-aktar.py yazar), OPR tablosu okur */ /* 13 Ekim 2026: follow-up istegi (takip-mail.py okur/yazar); normalize'da sayilmazsa save() ile ucar */ return o; /* 2 Ekim 2026: etiket (orn. 'İş ortağı') ve sonTemas (son giden e-posta) gonderilen-tara.py yazar; normalize'da sayilmazsa bir sonraki kayitta ucuyordu (29 Eylul dersi). */
+    memo:r.memo||'',files:Array.isArray(r.files)?r.files:[],isNew:!!r.isNew,fmSubmitted:!!r.fmSubmitted,techSubmitted:!!r.techSubmitted,portalUid:r.portalUid||'',portalEmail:r.portalEmail||'',kaynak:r.kaynak||'',etiket:Array.isArray(r.etiket)?r.etiket.filter(Boolean):[],sonTemas:toISO(r.sonTemas||''),teklifTarihi:toISO(r.teklifTarihi||''),takipIstek:r.takipIstek||'',takipYapilan:r.takipYapilan||'',takipSonuc:r.takipSonuc||''}; if(typeof r.sira==='number')o.sira=r.sira; if(r.gelisSaati)o.gelisSaati=String(r.gelisSaati); /* 5 Aralik 2026 (kutu 536): talebin gelis saati, lead betikleri yazar; sayilmazsa save() ile ucar */ if(Array.isArray(r.odemeKalem)&&r.odemeKalem.length)o.odemeKalem=r.odemeKalem; /* 21 Ekim 2026: Stripe odeme kalemleri (kgp-aktar.py yazar), OPR tablosu okur */ /* 13 Ekim 2026: follow-up istegi (takip-mail.py okur/yazar); normalize'da sayilmazsa save() ile ucar */ return o; /* 2 Ekim 2026: etiket (orn. 'İş ortağı') ve sonTemas (son giden e-posta) gonderilen-tara.py yazar; normalize'da sayilmazsa bir sonraki kayitta ucuyordu (29 Eylul dersi). */
 }
 let data=[];
 let dbRef=null;
@@ -850,7 +853,10 @@ function rowHtml(c,i,pos){
   const memoCls=(memoHas&&newActive)?'blink':(memoHas?'has':'');
   const fileTag=nFiles?`<span style="font-size:9px;font-weight:800;color:#1c5fa8;margin-left:2px">${nFiles}</span>`:'';
   const showFM=newActive || c.status==='Hold';
-  const dateCell=showFM
+  const teklifVar=TEKLIF_NOTES.some(n=>(c.notes||[]).includes(n))||!!c.teklifTarihi; /* 21 Aralik 2026, Mustafa: 1st meeting yalniz teklif gitmediyse; teklif gittiyse yerinde teklif tarihi */
+  const dateCell=(showFM&&teklifVar)
+    ?teklifHucre(c,i)
+    :showFM
     ?`<div class="fmlabel">1st meeting</div><input type="date" class="firstmeet" value="${esc(c.firstMeeting)}" onchange="upd(${i},'firstMeeting',this.value);render()">${c.gelisSaati?`<div style="font-size:10px;color:#4A5568;margin-top:2px" title="Talebin geliş saati (Türkiye)">Geliş ${esc(c.gelisSaati.slice(11,16))}</div>`:''}`
     :c.status==='In Progress' /* 29 Kasim 2026, Mustafa: progress'te sagdaki tarih baslama tarihi; bos birakilmaz, uyarir */
       ?`<div class="fmlabel">Başlama</div><input type="date" class="issued" value="${esc(c.issuedDate)}" style="${c.issuedDate?'':'border:2px solid #c0392b;background:#fdecea'}" onchange="upd(${i},'issuedDate',this.value);render()">${c.issuedDate?'':'<div style="font-size:10px;font-weight:700;color:#c0392b;margin-top:2px">⚠ Başlama tarihi girilmedi</div>'}`
@@ -1432,7 +1438,9 @@ function removeFile(j){
 }
 function upd(i,k,v){data[i][k]=v;save();}
 function renewalVerildi(i){ const c=data[i]; if(!confirm((c.firm||'')+': renewal hizmeti verildi olarak işaretlensin mi? Kayıt COMPLETED bölümüne geçer.')) return; durumSec(i,'Completed'); }
+function teklifHucre(c,i){const t=TEKLIF_NOTES.find(n=>(c.notes||[]).includes(n));if(!t&&!c.teklifTarihi)return '';const ad=t==='Proforma Invoice Sent'?'Invoice Sent':(t||'Teklif');return `<div class="fmlabel">${esc(ad)}</div><input type="date" class="firstmeet" value="${esc(c.teklifTarihi||'')}" style="${c.teklifTarihi?'':'border:2px solid #c0392b;background:#fdecea'}" onchange="upd(${i},'teklifTarihi',this.value);render()">${c.teklifTarihi?'':'<div style="font-size:10px;font-weight:700;color:#c0392b;margin-top:2px">⚠ Teklif tarihi girilmedi</div>'}`;}
 function addItem(i,key,v){if(!v)return;if(!data[i][key])data[i][key]=[];if(!data[i][key].includes(v))data[i][key].push(v);
+  if(key==='notes'&&TEKLIF_NOTES.includes(v)&&!data[i].teklifTarihi)data[i].teklifTarihi=bugunISO();
   if(key==='notes'&&SUPERSEDE[v]){data[i].notes=data[i].notes.filter(n=>n!==SUPERSEDE[v]);}save();render();}
 function rm(i,key,j){
   if(key==='notes'){
