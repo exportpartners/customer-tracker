@@ -71,12 +71,12 @@
       ".write": false
     },
     "molubon_tracker_v2": {
-      ".read": true,
-      ".write": true
+      ".read": false,
+      ".write": false
     },
     "molubon_tracker": {
-      ".read": true,
-      ".write": true
+      ".read": false,
+      ".write": false
     },
     "portal_index": {
       ".read": true,
