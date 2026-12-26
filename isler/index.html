@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>İşlerim</title><link rel="apple-touch-icon" href="../apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="İşlerim">
+<style>
+:root{--tur:#FF7D07;--yazi:#1E1810;--gri:#6B7280;--ince:#EDEDED}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--yazi);font:16px/1.45 -apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+main,header{max-width:640px;margin:0 auto;padding:0 16px}header{padding-top:18px}
+h1{font-size:26px;margin:0}.ozet{color:var(--gri);font-size:14px;margin:4px 0 0}
+h2{font-size:18px;margin:26px 0 0;padding-bottom:7px;border-bottom:2px solid var(--tur)}
+details{border-bottom:1px solid var(--ince)}summary{list-style:none;cursor:pointer;padding:13px 26px 13px 0;position:relative;font-weight:600}
+summary::-webkit-details-marker{display:none}summary:after{content:"+";position:absolute;right:4px;top:10px;color:var(--tur);font-size:20px;font-weight:400}details[open] summary:after{content:"–"}
+.z{display:block;font-weight:400;font-size:13px;color:var(--gri);margin-top:2px}.z.g{color:#C2410C}
+ol{margin:0 0 14px;padding-left:22px;font-size:15px}li{margin:6px 0;overflow-wrap:anywhere}a{color:#C2410C}
+#giris{max-width:360px;margin:60px auto;padding:0 16px}input,button{width:100%;font:inherit;padding:13px;margin:6px 0;border-radius:10px;border:1px solid #D1D5DB}
+button{background:var(--tur);border:0;color:#fff;font-weight:700}#hata{color:#C2410C;font-size:14px}
+.alt{color:var(--gri);font-size:13px;margin:24px 0 40px}
+</style></head><body>
+<header><h1>İşlerim</h1><p class="ozet" id="ozet">Yükleniyor…</p></header>
+<main id="liste"></main>
+<div id="giris" hidden><p>Tracker ile aynı giriş.</p>
+<input type="email" id="ep" placeholder="E-posta" autocomplete="username"><input type="password" id="si" placeholder="Şifre" autocomplete="current-password">
+<p id="hata"></p><button id="gir">Giriş yap</button></div>
+<script>
+var CFG={apiKey:"AIzaSyAAk9RE2orcJek5J0YeAu0qvZWWlHzY5CA",authDomain:"export-partners-crm.firebaseapp.com",databaseURL:"https://export-partners-crm-default-rtdb.europe-west1.firebasedatabase.app",projectId:"export-partners-crm",appId:"1:1076654066112:web:1a2b1179ed9a2c59fe6025"};
+var $=function(i){return document.getElementById(i)},AY="Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split(" ");
+function e(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function metin(t){return e(t).replace(/https?:\/\/[^\s<]+?(?=[.,]?(\s|$))/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>'})
+ .replace(/(^|[^\d\/])(\+?90 ?5\d\d ?\d{3} ?\d\d ?\d\d|05\d\d ?\d{3} ?\d\d ?\d\d)/g,function(_,a,n){return a+'<a href="tel:'+n.replace(/ /g,'')+'">'+n+'</a>'})}
+function gun(s){var p=s.split('-');return new Date(+p[0],p[1]-1,+p[2])}
+function yaz(s){var d=gun(s);return d.getDate()+' '+AY[d.getMonth()]}
+function ciz(v){var b=new Date();b.setHours(0,0,0,0);var l=(v&&v.isler)||[],gec=0,h='',konular=[];
+ l.forEach(function(x){x.k=Math.round((b-gun(x.tarih))/864e5);if(x.k>0)gec++;if(konular.indexOf(x.konu)<0)konular.push(x.konu)});
+ konular.forEach(function(k){h+='<h2>'+e(k)+'</h2>';l.filter(function(x){return x.konu==k}).forEach(function(x){
+  var z=x.k>0?x.k+' gün gecikti':x.k==0?'Bugün':yaz(x.tarih);if(x.acil)z='ACİL · '+z;if(x.son)z+=' · son tarih '+yaz(x.son);
+  h+='<details><summary>'+e(x.baslik)+'<span class="z'+(x.k>0?' g':'')+'">'+z+'</span></summary><ol>'+(x.adimlar||[]).map(function(a){return '<li>'+metin(a)+'</li>'}).join('')+'</ol></details>'})});
+ $('ozet').textContent=l.length?l.length+' iş bekliyor'+(gec?', '+gec+' tanesinin günü geçti':''):'Bekleyen iş yok';
+ $('liste').innerHTML=h+'<p class="alt">Son güncelleme: '+e(v&&v.uretim||'bilinmiyor')+'</p>'}
+function yukle(s){return new Promise(function(o,r){var x=document.createElement('script');x.src='https://www.gstatic.com/firebasejs/10.12.0/firebase-'+s+'-compat.js';x.onload=o;x.onerror=r;document.head.appendChild(x)})}
+yukle('app').then(function(){return yukle('auth')}).then(function(){return yukle('database')}).then(function(){
+ firebase.initializeApp(CFG);var ref=null;
+ firebase.auth().onAuthStateChanged(function(u){$('giris').hidden=!!u;if(ref){ref.off();ref=null}
+  if(!u){$('ozet').textContent='';$('liste').innerHTML='';return}
+  $('ozet').textContent='Yükleniyor…';ref=firebase.database().ref('ep_metrics/isler');
+  ref.on('value',function(s){ciz(s.val())},function(){$('ozet').textContent='Bu hesap işleri göremiyor. deniz@ hesabıyla girin.'})});
+ $('gir').onclick=function(){$('hata').textContent='';firebase.auth().signInWithEmailAndPassword($('ep').value.trim(),$('si').value).catch(function(x){$('hata').textContent=(x.code||'').indexOf('invalid')>=0?'E-posta ya da şifre hatalı.':'Giriş yapılamadı.'})};
+}).catch(function(){$('ozet').textContent='Bağlantı kurulamadı, sayfayı yenileyin.'});
+</script></body></html>
