@@ -119,6 +119,43 @@
           }
         }
       }
+    },
+    "prior_notice": {
+      ".read": "auth != null && (auth.token.email == 'deniz@exportpartners.com.tr' || auth.token.email == 'yedek@exportpartners.com.tr')",
+      ".write": "auth != null && (auth.token.email == 'deniz@exportpartners.com.tr' || auth.token.email == 'yedek@exportpartners.com.tr')",
+      "$id": {
+        ".write": "!data.exists() && newData.exists() && $id.length > 19 && $id.length < 60",
+        ".validate": "newData.hasChildren(['ad','metin','zaman'])",
+        "ad": {
+          ".validate": "newData.isString() && newData.val().length < 200"
+        },
+        "metin": {
+          ".validate": "newData.isString() && newData.val().length < 8000"
+        },
+        "zaman": {
+          ".validate": "newData.isString() && newData.val().length < 40"
+        },
+        "dosyalar": {
+          "$n": {
+            ".validate": "$n.length < 3 && newData.hasChildren(['ad','tur','veri'])",
+            "ad": {
+              ".validate": "newData.isString() && newData.val().length < 160"
+            },
+            "tur": {
+              ".validate": "newData.val() == 'image/jpeg' || newData.val() == 'image/png' || newData.val() == 'image/webp' || newData.val() == 'application/pdf'"
+            },
+            "veri": {
+              ".validate": "newData.isString() && newData.val().length < 9800000"
+            },
+            "$x": {
+              ".validate": false
+            }
+          }
+        },
+        "$x": {
+          ".validate": false
+        }
+      }
     }
   }
 }
