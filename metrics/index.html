@@ -241,7 +241,7 @@ function ciz(){var a=V.kelime||{},t=V.trafik||{},s=V.seo||{},g=V.geo||{},tk=V.te
  // HATLAR
  H+='<section class="sekme" id="hatlar"><h2>Hatlar</h2>'+hataNotu('hatlar')+'<div class="izgara g3">';
  (V.hatlar||[]).forEach(function(x){var d=(x.durum||'');var p=/onay|bekli/.test(d)?'p-s':/engel|sorun/.test(d)?'p-k':/plan/.test(d)?'p-n':'p-y';
-   H+='<div class="kart"><h3>'+e(x.hat)+' <span class="pill '+p+'">'+e(d)+'</span></h3><div class="etiket">'+e(x.nerede)+'</div>'+(x.sonraki&&x.sonraki.length?'<h4>Sıradaki</h4><ol class="is">'+x.sonraki.map(function(s){return '<li>'+e(s)+'</li>'}).join('')+'</ol>':'')+'<div class="kaynak">Tarih: '+e(x.tarih)+'</div></div>'});
+   H+='<div class="kart"><h3>'+e(x.hat)+' <span class="pill '+p+'">'+e(d)+'</span></h3><div class="etiket">'+e(x.nerede)+'</div>'+(x.sonraki&&x.sonraki.length?'<h4>Sıradaki</h4><ol class="is">'+x.sonraki.map(function(s){return '<li>'+e(s)+'</li>'}).join('')+'</ol>':'')+'<div class="kaynak">'+e(x.tarih)+'</div></div>'});
  H+='</div><h2>Atılacak cold email</h2><div class="kart">'+((V.cold&&V.cold.length)?'<div class="tablo"><table><tr><th>Hat</th><th>Konu</th><th class="r">Alıcı</th></tr>'+V.cold.map(function(x){return '<tr><td>'+e(x.hat)+'</td><td>'+e(x.konu)+'</td><td class="r">'+x.alici+'</td></tr>'}).join('')+'</table></div>':'<div class="etiket">Bekleyen yok</div>')+'<div class="kaynak">Gönderim senin onayınla, sohbette</div></div></section>';
  // ONERILER
  H+='<section class="sekme" id="oneri"><h2>Blog ve slug önerileri</h2>'+hataNotu('oneriler')+'<div class="izgara g3"><div class="kart">';
